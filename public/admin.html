@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DUAL RUN — Admin Panel</title>
+  <meta name="robots" content="noindex, nofollow">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: { extend: {
+        colors: { 'neon-green':'#00ff99','neon-cyan':'#00e5ff','neon-pink':'#ff00cc','neon-yellow':'#fff000','dark-bg':'#0a0a1a' },
+        fontFamily: { game:['Orbitron','sans-serif'], mono:['"Share Tech Mono"','monospace'] },
+      }},
+      darkMode: 'class',
+    };
+    document.documentElement.classList.add('dark');
+  </script>
+  <link rel="stylesheet" href="/css/style.css">
+
+  <style>
+    body { overflow: auto; touch-action: auto; }
+    .admin-card {
+      background: rgba(13,13,34,0.95);
+      border: 1px solid #1a1a3a;
+      border-radius: 8px;
+      transition: border-color 0.2s;
+    }
+    .admin-card:hover { border-color: rgba(0,255,153,0.3); }
+    .section-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      letter-spacing: 5px;
+      color: #555577;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .neon-input {
+      background: #050514;
+      border: 1px solid #1a1a3a;
+      color: #aaaacc;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: 4px;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .neon-input:focus { border-color: #00ff99; }
+    .label-txt {
+      display: block;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: #555577;
+      letter-spacing: 2px;
+      margin-bottom: 4px;
+    }
+    .save-btn {
+      padding: 8px 20px;
+      background: transparent;
+      border: 1px solid #00ff99;
+      color: #00ff99;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 10px;
+      letter-spacing: 2px;
+      cursor: pointer;
+      border-radius: 4px;
+      transition: all 0.2s;
+    }
+    .save-btn:hover { background: rgba(0,255,153,0.12); box-shadow: 0 0 12px rgba(0,255,153,0.2); }
+    .danger-btn {
+      padding: 8px 20px;
+      background: transparent;
+      border: 1px solid #ff0055;
+      color: #ff0055;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 10px;
+      letter-spacing: 2px;
+      cursor: pointer;
+      border-radius: 4px;
+      transition: all 0.2s;
+    }
+    .danger-btn:hover { background: rgba(255,0,85,0.12); }
+    .slider-wrap { display: flex; align-items: center; gap: 12px; }
+    .slider-wrap input[type=range] { flex: 1; accent-color: #00ff99; }
+    .slider-val { font-family:'Share Tech Mono',monospace; font-size: 12px; color: #00ff99; min-width: 44px; text-align: right; }
+    .toggle-btn {
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 9px;
+      letter-spacing: 2px;
+      cursor: pointer;
+      border: 1px solid;
+      transition: all 0.2s;
+    }
+    .toggle-on  { border-color:#00ff99; color:#00ff99; background: rgba(0,255,153,0.1); }
+    .toggle-off { border-color:#555577; color:#555577; background: transparent; }
+    .leaderboard-row { font-family: 'Share Tech Mono',monospace; font-size: 12px; border-bottom: 1px solid #111133; padding: 6px 0; display: flex; justify-content: space-between; align-items: center; }
+    .leaderboard-row .rank { color: #555577; width: 28px; }
+    .leaderboard-row .name { flex: 1; color: #aaaacc; }
+    .leaderboard-row .score { color: #00ff99; min-width: 80px; text-align: right; }
+    .leaderboard-row .date { color: #333355; font-size: 10px; min-width: 90px; text-align: right; }
+    #toast {
+      position: fixed; bottom: 24px; right: 24px; z-index: 999;
+      padding: 10px 20px; background: #0d0d22; border: 1px solid #00ff99;
+      color: #00ff99; font-family: 'Share Tech Mono',monospace; font-size: 12px;
+      border-radius: 4px; opacity: 0; transition: opacity 0.3s;
+      pointer-events: none;
+    }
+    #toast.show { opacity: 1; }
+    #loginOverlay {
+      position: fixed; inset: 0; z-index: 500;
+      background: #0a0a1a;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 20px;
+    }
+  </style>
+</head>
+<body class="bg-dark-bg min-h-screen">
+
+<!-- ══ Login Gate ══════════════════════════════════════════ -->
+<div id="loginOverlay">
+  <div style="font-family:'Orbitron',sans-serif;font-size:28px;font-weight:900;color:#00ff99;text-shadow:0 0 20px #00ff99;letter-spacing:8px;">ADMIN</div>
+  <div style="font-family:'Share Tech Mono',monospace;font-size:11px;color:#555577;letter-spacing:3px;">ENTER ACCESS CODE</div>
+  <input type="password" id="loginInput" class="neon-input" style="width:220px;text-align:center;letter-spacing:4px;"
+         placeholder="••••••••" onkeydown="if(event.key==='Enter')checkLogin()">
+  <button class="save-btn" onclick="checkLogin()">AUTHENTICATE</button>
+  <div id="loginError" style="font-family:'Share Tech Mono',monospace;font-size:11px;color:#ff0055;display:none;">ACCESS DENIED</div>
+  <a href="/" style="font-family:'Share Tech Mono',monospace;font-size:10px;color:#333355;text-decoration:none;margin-top:8px;">← Back to game</a>
+</div>
+
+<!-- ══ Admin Dashboard ════════════════════════════════════= -->
+<div id="adminDashboard" style="display:none;">
+
+  <!-- Header -->
+  <header style="background:rgba(5,5,22,0.98);border-bottom:1px solid #1a1a3a;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;">
+    <div style="display:flex;align-items:center;gap:16px;">
+      <a href="/" style="font-family:'Share Tech Mono',monospace;font-size:12px;color:#555577;text-decoration:none;">← GAME</a>
+      <span style="font-family:'Orbitron',sans-serif;font-size:16px;font-weight:700;color:#00ff99;letter-spacing:5px;">ADMIN PANEL</span>
+    </div>
+    <div style="display:flex;gap:12px;align-items:center;">
+      <span style="font-family:'Share Tech Mono',monospace;font-size:10px;color:#555577;" id="adminStatus">AUTHENTICATED</span>
+      <button class="danger-btn" onclick="logout()">LOGOUT</button>
+    </div>
+  </header>
+
+  <main style="max-width:1100px;margin:0 auto;padding:32px 24px;display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+
+    <!-- ── Game Difficulty ── -->
+    <div class="admin-card p-6" style="grid-column:1/3;">
+      <div class="section-title">⚙ DIFFICULTY SETTINGS</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px;">
+
+        <div>
+          <label class="label-txt">START SPEED (px/s)</label>
+          <div class="slider-wrap">
+            <input type="range" id="startSpeed" min="100" max="800" step="10" value="320"
+                   oninput="document.getElementById('startSpeedVal').textContent=this.value">
+            <span class="slider-val" id="startSpeedVal">320</span>
+          </div>
+        </div>
+
+        <div>
+          <label class="label-txt">MAX SPEED (px/s)</label>
+          <div class="slider-wrap">
+            <input type="range" id="maxSpeed" min="400" max="2000" step="50" value="1100"
+                   oninput="document.getElementById('maxSpeedVal').textContent=this.value">
+            <span class="slider-val" id="maxSpeedVal">1100</span>
+          </div>
+        </div>
+
+        <div>
+          <label class="label-txt">SPEED RAMP (px/s per sec)</label>
+          <div class="slider-wrap">
+            <input type="range" id="speedRamp" min="0.5" max="20" step="0.5" value="4.5"
+                   oninput="document.getElementById('speedRampVal').textContent=this.value">
+            <span class="slider-val" id="speedRampVal">4.5</span>
+          </div>
+        </div>
+
+        <div>
+          <label class="label-txt">DRONE PROBABILITY</label>
+          <div class="slider-wrap">
+            <input type="range" id="droneProbability" min="0" max="1" step="0.05" value="0.30"
+                   oninput="document.getElementById('droneProbVal').textContent=(parseFloat(this.value)*100).toFixed(0)+'%'">
+            <span class="slider-val" id="droneProbVal">30%</span>
+          </div>
+        </div>
+
+        <div>
+          <label class="label-txt">DOUBLE OBSTACLE PROB.</label>
+          <div class="slider-wrap">
+            <input type="range" id="doubleObsProb" min="0" max="0.5" step="0.02" value="0.18"
+                   oninput="document.getElementById('doubleObsProbVal').textContent=(parseFloat(this.value)*100).toFixed(0)+'%'">
+            <span class="slider-val" id="doubleObsProbVal">18%</span>
+          </div>
+        </div>
+
+        <div>
+          <label class="label-txt">MIN SPAWN INTERVAL (ms)</label>
+          <div class="slider-wrap">
+            <input type="range" id="minSpawn" min="200" max="1500" step="50" value="550"
+                   oninput="document.getElementById('minSpawnVal').textContent=this.value+'ms'">
+            <span class="slider-val" id="minSpawnVal">550ms</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;display:flex;gap:12px;">
+        <button class="save-btn" onclick="saveDifficulty()">SAVE DIFFICULTY</button>
+        <button class="danger-btn" onclick="resetDifficulty()">RESET DEFAULTS</button>
+      </div>
+    </div>
+
+    <!-- ── Asset Management ── -->
+    <div class="admin-card p-6">
+      <div class="section-title">🎨 GLOBAL ASSET OVERRIDES</div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+
+        <div>
+          <label class="label-txt">RUNNER SPRITE URL</label>
+          <input type="text" id="runnerSpriteUrl" class="neon-input" placeholder="https://… or data:image/…">
+        </div>
+        <div>
+          <label class="label-txt">FIGHTER SPRITE URL</label>
+          <input type="text" id="fighterSpriteUrl" class="neon-input" placeholder="https://… or data:image/…">
+        </div>
+        <div>
+          <label class="label-txt">PROJECTILE EFFECT URL</label>
+          <input type="text" id="projectileUrl" class="neon-input" placeholder="https://…  (32×32 px PNG)">
+        </div>
+        <div>
+          <label class="label-txt">BACKGROUND URL</label>
+          <input type="text" id="backgroundUrl" class="neon-input" placeholder="https://…  (960×540 px minimum)">
+        </div>
+        <div>
+          <label class="label-txt">BACKGROUND MUSIC URL</label>
+          <input type="text" id="bgmUrl" class="neon-input" placeholder="https://…  (MP3 or OGG)">
+        </div>
+
+        <div style="display:flex;gap:12px;margin-top:4px;">
+          <button class="save-btn" onclick="saveAssets()">APPLY ASSETS</button>
+          <button class="danger-btn" onclick="clearAssets()">CLEAR ALL</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Scoring ── -->
+    <div class="admin-card p-6">
+      <div class="section-title">🏆 SCORING CONFIGURATION</div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div>
+          <label class="label-txt">KILL BONUS BASE</label>
+          <div class="slider-wrap">
+            <input type="range" id="killBonus" min="10" max="500" step="10" value="50"
+                   oninput="document.getElementById('killBonusVal').textContent=this.value">
+            <span class="slider-val" id="killBonusVal">50</span>
+          </div>
+        </div>
+        <div>
+          <label class="label-txt">MAX COMBO MULTIPLIER</label>
+          <div class="slider-wrap">
+            <input type="range" id="maxCombo" min="1" max="10" step="0.5" value="5"
+                   oninput="document.getElementById('maxComboVal').textContent=this.value+'×'">
+            <span class="slider-val" id="maxComboVal">5×</span>
+          </div>
+        </div>
+        <div>
+          <label class="label-txt">COMBO RESET TIME (ms)</label>
+          <div class="slider-wrap">
+            <input type="range" id="comboReset" min="500" max="10000" step="250" value="3000"
+                   oninput="document.getElementById('comboResetVal').textContent=this.value+'ms'">
+            <span class="slider-val" id="comboResetVal">3000ms</span>
+          </div>
+        </div>
+        <button class="save-btn" onclick="saveScoring()" style="margin-top:8px;">SAVE SCORING</button>
+      </div>
+    </div>
+
+    <!-- ── Leaderboard Management ── -->
+    <div class="admin-card p-6" style="grid-column:1/3;">
+      <div class="section-title" style="display:flex;justify-content:space-between;">
+        <span>📋 LEADERBOARD MANAGEMENT</span>
+        <div style="display:flex;gap:10px;">
+          <button class="save-btn" onclick="exportLeaderboard()">EXPORT CSV</button>
+          <button class="danger-btn" onclick="clearLeaderboard()">CLEAR ALL SCORES</button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-bottom:14px;">
+        <input type="text" id="lbSearch" class="neon-input" placeholder="Search player name…" style="max-width:260px;"
+               oninput="renderLeaderboard(this.value)">
+        <span style="font-family:'Share Tech Mono',monospace;font-size:11px;color:#555577;align-self:center;" id="lbCount"></span>
+      </div>
+
+      <div style="max-height:320px;overflow-y:auto;" id="lbTable">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+
+    <!-- ── Quick Actions ── -->
+    <div class="admin-card p-6">
+      <div class="section-title">⚡ QUICK ACTIONS</div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button class="save-btn" onclick="window.open('/','_blank')" style="text-align:left;">→ OPEN GAME</button>
+        <button class="save-btn" onclick="exportConfig()" style="text-align:left;">→ EXPORT CONFIG JSON</button>
+        <button class="save-btn" onclick="importConfig()" style="text-align:left;">→ IMPORT CONFIG JSON</button>
+        <button class="danger-btn" onclick="resetAll()" style="text-align:left;margin-top:8px;">⚠ FACTORY RESET (clears everything)</button>
+      </div>
+    </div>
+
+    <!-- ── System Info ── -->
+    <div class="admin-card p-6">
+      <div class="section-title">ℹ SYSTEM INFO</div>
+      <div id="sysInfo" style="font-family:'Share Tech Mono',monospace;font-size:11px;color:#555577;line-height:2;">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Hidden file input for import -->
+<input type="file" id="importFile" accept=".json" style="display:none" onchange="handleImport(event)">
+
+<script type="module">
+  /* ── Admin password check ─────────────────────────────── */
+  const ADMIN_PW = 'admin2025'; // Change this; hash in production
+
+  function checkLogin() {
+    const val = document.getElementById('loginInput').value;
+    if (val === ADMIN_PW) {
+      sessionStorage.setItem('dualrun_admin', '1');
+      showDashboard();
+    } else {
+      document.getElementById('loginError').style.display = 'block';
+      document.getElementById('loginInput').value = '';
+    }
+  }
+  window.checkLogin = checkLogin;
+
+  function logout() {
+    sessionStorage.removeItem('dualrun_admin');
+    location.reload();
+  }
+  window.logout = logout;
+
+  function showDashboard() {
+    document.getElementById('loginOverlay').style.display  = 'none';
+    document.getElementById('adminDashboard').style.display = 'block';
+    loadCurrentValues();
+    renderLeaderboard();
+    populateSysInfo();
+  }
+
+  /* Auto-authenticate if session is still valid */
+  if (sessionStorage.getItem('dualrun_admin') === '1') showDashboard();
+
+  /* ── Load current values ─────────────────────────────── */
+  function loadCurrentValues() {
+    /* Difficulty */
+    const diff = JSON.parse(localStorage.getItem('adminDifficulty') || '{}');
+    const D = { startSpeed:320, maxSpeed:1100, speedRamp:4.5, droneProbability:0.30,
+                doubleObsProb:0.18, minSpawn:550, ...diff };
+    setSlider('startSpeed', 'startSpeedVal', D.startSpeed, v => v);
+    setSlider('maxSpeed',   'maxSpeedVal',   D.maxSpeed, v => v);
+    setSlider('speedRamp',  'speedRampVal',  D.speedRamp, v => v);
+    setSlider('droneProbability','droneProbVal', D.droneProbability, v => (v*100).toFixed(0)+'%');
+    setSlider('doubleObsProb','doubleObsProbVal', D.doubleObsProb, v => (v*100).toFixed(0)+'%');
+    setSlider('minSpawn',   'minSpawnVal',   D.minSpawn, v => v+'ms');
+
+    /* Assets */
+    const assets = JSON.parse(localStorage.getItem('assetOverrides') || '{}');
+    safeSet('runnerSpriteUrl',  assets?.runner?.url  || '');
+    safeSet('fighterSpriteUrl', assets?.fighter?.url || '');
+    safeSet('projectileUrl',    assets?.projectile?.url || '');
+    safeSet('backgroundUrl',    assets?.backgrounds?.tunnel?.url || '');
+    safeSet('bgmUrl',           assets?.audio?.bgm?.url || '');
+
+    /* Scoring */
+    const score = JSON.parse(localStorage.getItem('adminScoring') || '{}');
+    const S = { killBonus:50, maxCombo:5, comboReset:3000, ...score };
+    setSlider('killBonus', 'killBonusVal', S.killBonus, v => v);
+    setSlider('maxCombo',  'maxComboVal',  S.maxCombo,  v => v+'×');
+    setSlider('comboReset','comboResetVal',S.comboReset,v => v+'ms');
+  }
+
+  function setSlider(id, valId, value, fmt) {
+    const el = document.getElementById(id);
+    const vl = document.getElementById(valId);
+    if (el) el.value = value;
+    if (vl) vl.textContent = fmt(value);
+  }
+  function safeSet(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  }
+
+  /* ── Save handlers ─────────────────────────────────────── */
+  window.saveDifficulty = function() {
+    const D = {
+      startSpeed:      parseFloat(document.getElementById('startSpeed').value),
+      maxSpeed:        parseFloat(document.getElementById('maxSpeed').value),
+      speedRamp:       parseFloat(document.getElementById('speedRamp').value),
+      droneProbability:parseFloat(document.getElementById('droneProbability').value),
+      doubleObsProb:   parseFloat(document.getElementById('doubleObsProb').value),
+      minSpawn:        parseFloat(document.getElementById('minSpawn').value),
+    };
+    localStorage.setItem('adminDifficulty', JSON.stringify(D));
+    showToast('Difficulty saved ✓');
+  };
+
+  window.resetDifficulty = function() {
+    localStorage.removeItem('adminDifficulty');
+    loadCurrentValues();
+    showToast('Difficulty reset to defaults.');
+  };
+
+  window.saveAssets = function() {
+    const getV = id => document.getElementById(id).value.trim();
+    const overrides = JSON.parse(localStorage.getItem('assetOverrides') || '{}');
+    const set = (cat, key, val) => { if (val) { if (!overrides[cat]) overrides[cat]={}; overrides[cat][key]=val; } };
+
+    set('runner',      'url', getV('runnerSpriteUrl'));
+    set('fighter',     'url', getV('fighterSpriteUrl'));
+    set('projectile',  'url', getV('projectileUrl'));
+    if (getV('backgroundUrl')) {
+      if (!overrides.backgrounds) overrides.backgrounds = { tunnel:{} };
+      overrides.backgrounds.tunnel = { key:'bg_tunnel', url: getV('backgroundUrl') };
+    }
+    if (getV('bgmUrl')) {
+      if (!overrides.audio) overrides.audio = {};
+      overrides.audio.bgm = { key:'bgm', url: getV('bgmUrl') };
+    }
+    localStorage.setItem('assetOverrides', JSON.stringify(overrides));
+    showToast('Assets applied — reload game to see changes.');
+  };
+
+  window.clearAssets = function() {
+    localStorage.removeItem('assetOverrides');
+    ['runnerSpriteUrl','fighterSpriteUrl','projectileUrl','backgroundUrl','bgmUrl'].forEach(id => safeSet(id,''));
+    showToast('Asset overrides cleared.');
+  };
+
+  window.saveScoring = function() {
+    const S = {
+      killBonus:  parseFloat(document.getElementById('killBonus').value),
+      maxCombo:   parseFloat(document.getElementById('maxCombo').value),
+      comboReset: parseFloat(document.getElementById('comboReset').value),
+    };
+    localStorage.setItem('adminScoring', JSON.stringify(S));
+    showToast('Scoring config saved ✓');
+  };
+
+  /* ── Leaderboard ─────────────────────────────────────── */
+  window.renderLeaderboard = function(search = '') {
+    const board = JSON.parse(localStorage.getItem('dualrun_leaderboard') || '[]');
+    const filtered = search
+      ? board.filter(e => e.name.toLowerCase().includes(search.toLowerCase()))
+      : board;
+    filtered.sort((a,b) => b.score - a.score);
+
+    document.getElementById('lbCount').textContent = `${filtered.length} / ${board.length} entries`;
+
+    const container = document.getElementById('lbTable');
+    if (!filtered.length) {
+      container.innerHTML = '<div style="font-family:monospace;font-size:12px;color:#333355;padding:20px 0;text-align:center;">No entries found.</div>';
+      return;
+    }
+
+    container.innerHTML = filtered.map((e, i) => `
+      <div class="leaderboard-row">
+        <span class="rank">${String(i+1).padStart(2,'0')}.</span>
+        <span class="name">${escHtml(e.name)}</span>
+        <span class="score">${Number(e.score).toLocaleString()}</span>
+        <span class="date">${e.date ? new Date(e.date).toLocaleDateString() : ''}</span>
+        <button onclick="deleteEntry(${i})" style="background:none;border:none;color:#ff0055;cursor:pointer;font-size:12px;padding:0 4px;" title="Delete">✕</button>
+      </div>
+    `).join('');
+  };
+
+  window.deleteEntry = function(displayIdx) {
+    const search = document.getElementById('lbSearch').value;
+    const board  = JSON.parse(localStorage.getItem('dualrun_leaderboard') || '[]');
+    const filtered = (search ? board.filter(e => e.name.toLowerCase().includes(search.toLowerCase())) : board).sort((a,b)=>b.score-a.score);
+    const target = filtered[displayIdx];
+    if (!target) return;
+    const globalIdx = board.findIndex(e => e.name===target.name && e.score===target.score && e.date===target.date);
+    if (globalIdx !== -1) board.splice(globalIdx, 1);
+    localStorage.setItem('dualrun_leaderboard', JSON.stringify(board));
+    renderLeaderboard(search);
+    showToast('Entry deleted.');
+  };
+
+  window.clearLeaderboard = function() {
+    if (!confirm('Delete ALL leaderboard scores? This cannot be undone.')) return;
+    localStorage.removeItem('dualrun_leaderboard');
+    renderLeaderboard();
+    showToast('Leaderboard cleared.');
+  };
+
+  window.exportLeaderboard = function() {
+    const board = JSON.parse(localStorage.getItem('dualrun_leaderboard') || '[]');
+    board.sort((a,b)=>b.score-a.score);
+    const csv = 'Rank,Name,Score,Date\n' + board.map((e,i) => `${i+1},"${e.name}",${e.score},"${e.date||''}"`).join('\n');
+    download('dualrun_leaderboard.csv', csv, 'text/csv');
+  };
+
+  /* ── Export / Import config ───────────────────────────── */
+  window.exportConfig = function() {
+    const config = {
+      version: '1.0.0',
+      exported: new Date().toISOString(),
+      difficulty: JSON.parse(localStorage.getItem('adminDifficulty') || '{}'),
+      scoring:    JSON.parse(localStorage.getItem('adminScoring')    || '{}'),
+      assets:     JSON.parse(localStorage.getItem('assetOverrides')  || '{}'),
+    };
+    download('dualrun_config.json', JSON.stringify(config, null, 2), 'application/json');
+  };
+
+  window.importConfig = function() {
+    document.getElementById('importFile').click();
+  };
+
+  window.handleImport = function(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const cfg = JSON.parse(e.target.result);
+        if (cfg.difficulty) localStorage.setItem('adminDifficulty', JSON.stringify(cfg.difficulty));
+        if (cfg.scoring)    localStorage.setItem('adminScoring',    JSON.stringify(cfg.scoring));
+        if (cfg.assets)     localStorage.setItem('assetOverrides',  JSON.stringify(cfg.assets));
+        loadCurrentValues();
+        showToast('Config imported ✓');
+      } catch {
+        showToast('⚠ Invalid config file.');
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  };
+
+  window.resetAll = function() {
+    if (!confirm('This will delete ALL game data (scores, configs, assets). Continue?')) return;
+    ['dualrun_leaderboard','dualrun_profile','dualrun_options','dualrun_runner_sprite',
+     'dualrun_fighter_sprite','assetOverrides','adminDifficulty','adminScoring'].forEach(k => localStorage.removeItem(k));
+    loadCurrentValues();
+    renderLeaderboard();
+    showToast('Factory reset complete.');
+  };
+
+  /* ── System Info ─────────────────────────────────────── */
+  function populateSysInfo() {
+    const board = JSON.parse(localStorage.getItem('dualrun_leaderboard') || '[]');
+    const profile = JSON.parse(localStorage.getItem('dualrun_profile') || '{}');
+    const lsUsage = new Blob(Object.values(localStorage)).size;
+    document.getElementById('sysInfo').innerHTML = `
+      <div>TOTAL LEADERBOARD ENTRIES: <span style="color:#00ff99;">${board.length}</span></div>
+      <div>TOP SCORE: <span style="color:#fff000;">${board.length ? Math.max(...board.map(e=>e.score)).toLocaleString() : '—'}</span></div>
+      <div>TOTAL PLAYER RUNS: <span style="color:#00ff99;">${profile.totalRuns || 0}</span></div>
+      <div>LOCALSTORAGE USAGE: <span style="color:#00e5ff;">~${(lsUsage/1024).toFixed(1)} KB</span></div>
+      <div>BROWSER: <span style="color:#555577;">${navigator.userAgent.split(')')[0].split('(')[1]||'—'}</span></div>
+      <div>GAME VERSION: <span style="color:#555577;">1.0.0</span></div>
+    `;
+  }
+
+  /* ── Helpers ─────────────────────────────────────────── */
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  function download(name, content, mime) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  function escHtml(str) {
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+</script>
+</body>
+</html>

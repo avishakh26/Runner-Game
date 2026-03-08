@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- ══ Meta ═══════════════════════════════════════════════ -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+
+  <!-- SEO -->
+  <title>DUAL RUN — Endless Runner × Shooter</title>
+  <meta name="description" content="A high-performance dual-character endless runner game. Control the Runner and the Fighter simultaneously. Dodge obstacles, shoot drones, climb the leaderboard.">
+  <meta name="keywords" content="dual run, endless runner, shooting game, browser game, arcade, phaser">
+  <meta name="author" content="Dual Run Studio">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="/">
+
+  <!-- Open Graph -->
+  <meta property="og:title"       content="DUAL RUN — Endless Runner × Shooter">
+  <meta property="og:description" content="Run. Fight. Survive. A dual-character browser game built with Phaser 3.">
+  <meta property="og:type"        content="website">
+  <meta property="og:image"       content="/assets/og-preview.png">
+  <meta property="og:url"         content="/">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card"        content="summary_large_image">
+  <meta name="twitter:title"       content="DUAL RUN">
+  <meta name="twitter:description" content="Run. Fight. Survive.">
+  <meta name="twitter:image"       content="/assets/og-preview.png">
+
+  <!-- PWA / App Meta -->
+  <meta name="theme-color" content="#0a0a1a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DUAL RUN">
+  <link rel="apple-touch-icon" href="/assets/icon-192.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+  <link rel="manifest" href="/manifest.json">
+
+  <!-- ══ Fonts + Styles ════════════════════════════════════ -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Deferred font load for perf -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap"></noscript>
+
+  <!-- Tailwind CDN (utility helpers for surrounding UI) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'neon-green' : '#00ff99',
+            'neon-cyan'  : '#00e5ff',
+            'neon-pink'  : '#ff00cc',
+            'neon-yellow': '#fff000',
+            'dark-bg'    : '#0a0a1a',
+            'dark-surface':'#0d0d22',
+          },
+          fontFamily: {
+            game: ['Orbitron', 'sans-serif'],
+            mono: ['"Share Tech Mono"', 'monospace'],
+          },
+        },
+      },
+      darkMode: 'class',
+    };
+    document.documentElement.classList.add('dark');
+  </script>
+
+  <link rel="stylesheet" href="/css/style.css">
+
+  <!-- Performance hints -->
+  <link rel="preload" href="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js" as="script">
+</head>
+
+<body class="bg-dark-bg text-gray-300 overflow-hidden">
+
+  <!-- ══ Loading Screen ════════════════════════════════════ -->
+  <div id="loadingScreen">
+    <div class="loading-logo">DUAL RUN</div>
+    <div class="loading-bar-wrap">
+      <div class="loading-bar"></div>
+    </div>
+    <div class="loading-text">INITIALISING ENGINE…</div>
+  </div>
+
+  <!-- ══ Main App Shell ════════════════════════════════════ -->
+  <div id="root">
+
+    <!-- Top navigation bar -->
+    <header id="topBar">
+      <span class="brand">DUAL RUN</span>
+      <nav class="nav-links">
+        <a href="#"        id="navPlay">PLAY</a>
+        <a href="#"        id="navLab" >CHARACTER LAB</a>
+        <a href="/admin.html">ADMIN</a>
+        <a href="https://github.com/anthropics/claude-code/issues" target="_blank" rel="noopener">FEEDBACK</a>
+      </nav>
+    </header>
+
+    <!-- Phaser canvas target -->
+    <main id="gameContainer"></main>
+
+    <!-- Mobile gesture hint -->
+    <div id="mobileHint">
+      SWIPE ← → ↑ ↓ to run &nbsp;|&nbsp; TAP to shoot
+    </div>
+  </div>
+
+  <!-- Name entry field (positioned by GameOverScene) -->
+  <input
+    id="nameInput"
+    type="text"
+    maxlength="20"
+    placeholder="YOUR NAME"
+    autocomplete="off"
+    autocorrect="off"
+    autocapitalize="characters"
+    spellcheck="false"
+  >
+
+  <!-- ══ Scripts ════════════════════════════════════════════ -->
+  <!-- Phaser 3 (CDN, defer) -->
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js" defer></script>
+
+  <!-- Game entry (ES module) — loaded after Phaser -->
+  <script type="module">
+    // Wait for Phaser global to be available
+    function waitForPhaser(cb, attempts = 0) {
+      if (typeof Phaser !== 'undefined') { cb(); return; }
+      if (attempts > 100) { console.error('Phaser failed to load'); return; }
+      setTimeout(() => waitForPhaser(cb, attempts + 1), 50);
+    }
+
+    waitForPhaser(async () => {
+      // Hide loading screen
+      const ls = document.getElementById('loadingScreen');
+      ls.classList.add('hidden');
+      setTimeout(() => ls.remove(), 600);
+
+      // Lazy-import the game entry
+      await import('/js/main.js');
+    });
+  </script>
+
+  <!-- Nav button wiring -->
+  <script type="module">
+    document.getElementById('navPlay')?.addEventListener('click', e => {
+      e.preventDefault();
+      window.game?.scene.start('MenuScene');
+    });
+    document.getElementById('navLab')?.addEventListener('click', e => {
+      e.preventDefault();
+      document.dispatchEvent(new CustomEvent('openCharacterLab'));
+    });
+  </script>
+
+  <!-- ══ Structured Data (SEO) ══════════════════════════════ -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    "name": "DUAL RUN",
+    "description": "An endless runner browser game with dual-character control: a Runner navigating 3-lane tracks and a Fighter providing cover fire by shooting obstacles.",
+    "genre": ["Action", "Endless Runner", "Arcade"],
+    "gamePlatform": "Web Browser",
+    "applicationCategory": "Game",
+    "operatingSystem": "Any",
+    "inLanguage": "en"
+  }
+  </script>
+</body>
+</html>
+
+
+
